@@ -17,6 +17,7 @@ func main() {
 	action := flagSet.String("action", "encrypt", "Action to peform: encrypt, decrypt")
 	key := flagSet.String("key", "", "Symmetric cipher key, at least 32 characters")
 	payload := flagSet.String("payload", "", "Payload")
+	filename := flagSet.String("file", "", "File to read or write")
 
 	_ = flagSet.Parse(os.Args[1:])
 
@@ -24,10 +25,18 @@ func main() {
 
 	switch *action {
 	case "encrypt":
-		err = encrypt(*key, *payload)
+		if len(*filename) != 0 {
+			err = encryptFile(*key, *payload, *filename)
+		} else {
+			err = encrypt(*key, *payload)
+		}
 
 	case "decrypt":
-		err = decrypt(*key, *payload)
+		if len(*filename) == 0 {
+			err = decryptFile(*key, *filename)
+		} else {
+			err = decrypt(*key, *payload)
+		}
 
 	default:
 		err = fmt.Errorf("unknown action %q", *action)
@@ -54,6 +63,31 @@ func decrypt(key, payload string) error {
 	content, err := base64.RawStdEncoding.DecodeString(payload)
 	if err != nil {
 		return fmt.Errorf("base64 decode: %w", err)
+	}
+
+	output, err := e2e.New(key).Decrypt(content)
+	if err != nil {
+		return fmt.Errorf("decrypt: %w", err)
+	}
+
+	println(string(output))
+
+	return nil
+}
+
+func encryptFile(key, payload, filename string) error {
+	content, err := e2e.New(key).Encrypt([]byte(payload))
+	if err != nil {
+		return fmt.Errorf("encrypt: %w", err)
+	}
+
+	return os.WriteFile(filename, content, 0o600)
+}
+
+func decryptFile(key, filename string) error {
+	content, err := os.ReadFile(filename)
+	if err != nil {
+		return fmt.Errorf("read file: %w", err)
 	}
 
 	output, err := e2e.New(key).Decrypt(content)
