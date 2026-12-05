@@ -32,7 +32,7 @@ func main() {
 		}
 
 	case "decrypt":
-		if len(*filename) == 0 {
+		if len(*filename) != 0 {
 			err = decryptFile(*key, *filename)
 		} else {
 			err = decrypt(*key, *payload)
